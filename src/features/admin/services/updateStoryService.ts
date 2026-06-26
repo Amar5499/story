@@ -1,15 +1,20 @@
-import { doc, updateDoc } from "firebase/firestore";
+import { deleteField, doc, setDoc } from "firebase/firestore";
 import { db } from "../../../firebase/firestore";
 import type { StoryContent } from "../../../shared/types/story";
 
 export const updateStory = async (
   story: StoryContent
 ) => {
-  await updateDoc(
+  const now = new Date().toISOString();
+
+  await setDoc(
     doc(db, "content", "main"),
     {
       ...story,
-      updatedAt: new Date().toISOString(),
-    }
+      photos: deleteField(),
+      updatedAt: now,
+      createdAt: story.createdAt ?? now,
+    },
+    { merge: true }
   );
 };

@@ -1,190 +1,164 @@
 import { useEffect, useState } from "react";
 import { getStoryContent } from "../services/storyService";
-import type { StoryContent } from "../../../shared/types/story";
+import {
+  hasStoryContent,
+  type StoryContent,
+} from "../../../shared/types/story";
+import LetterPaper from "../../../shared/components/LetterPaper";
+import SecretEnvelope from "../../../shared/components/SecretEnvelope";
+
+type LoadState = "loading" | "ready" | "empty" | "error";
 
 const ViewerPage = () => {
-  const [story, setStory] =
-    useState<StoryContent | null>(null);
-
-  const [secretOpen, setSecretOpen] =
-    useState(false);
+  const [story, setStory] = useState<StoryContent | null>(null);
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [opened, setOpened] = useState(false);
 
   useEffect(() => {
-    getStoryContent().then(setStory);
+    getStoryContent()
+      .then((data) => {
+        if (!data || !hasStoryContent(data)) {
+          setLoadState("empty");
+          return;
+        }
+        setStory(data);
+        setLoadState("ready");
+      })
+      .catch(() => setLoadState("error"));
   }, []);
 
-  if (!story) {
+  if (loadState === "loading") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#ede4d3]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-stone-300 border-t-stone-700" />
+      <main className="flex min-h-screen items-center justify-center bg-[var(--color-paper-bg)]">
+        <div className="text-center">
+          <div className="mx-auto h-10 w-10 animate-gentle-pulse rounded-full border-2 border-[var(--color-paper-border)] border-t-[var(--color-ink-muted)]" />
+          <p className="mt-4 font-body text-sm italic text-[var(--color-ink-muted)]">
+            Unfolding your letter…
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (loadState === "error") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[var(--color-paper-bg)] px-6">
+        <div className="max-w-sm text-center">
+          <p className="font-display text-3xl text-[var(--color-ink)]">
+            Something went wrong
+          </p>
+          <p className="mt-3 font-body text-[var(--color-ink-muted)]">
+            The letter couldn&apos;t be loaded. Please try again later.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (loadState === "empty" || !story) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[var(--color-paper-bg)] px-6">
+        <div className="max-w-sm text-center animate-fade-up">
+          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border border-[var(--color-paper-border)] bg-[var(--color-paper)] shadow-lg">
+            <span className="font-display text-4xl text-[var(--color-ink-muted)]">
+              ✉
+            </span>
+          </div>
+          <p className="font-display text-4xl text-[var(--color-ink)]">
+            A letter awaits
+          </p>
+          <p className="mt-3 font-body italic text-[var(--color-ink-muted)]">
+            Nothing has been written yet. Check back soon.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  const recipient = story.toName?.trim() || "you";
+  const sender = story.fromName?.trim();
+  const hasSecret = Boolean(story.secretMessage?.trim());
+
+  if (!opened) {
+    return (
+      <main className="romance-scene flex min-h-screen items-center justify-center px-4 py-8">
+        <section className="mx-auto w-full max-w-lg animate-fade-up text-center">
+          <div className="mb-7">
+            <p className="font-ui text-[11px] font-medium uppercase tracking-[0.28em] text-[var(--color-ink-muted)]">
+              A letter was left here
+            </p>
+            <h1 className="mt-3 font-display text-6xl leading-none text-[var(--color-ink)] sm:text-7xl">
+              {story.title?.trim() || "For you"}
+            </h1>
+            {story.subtitle?.trim() && (
+              <p className="mx-auto mt-3 max-w-sm font-body text-lg italic text-[var(--color-ink-muted)]">
+                {story.subtitle}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setOpened(true)}
+            className="love-envelope group mx-auto block w-full max-w-md text-left transition-transform duration-500 hover:-translate-y-1 active:scale-[0.99]"
+            aria-label="Open letter"
+          >
+            <div className="love-envelope__flap" />
+            <div className="love-envelope__face">
+              <div>
+                <p className="font-ui text-[10px] font-medium uppercase tracking-[0.24em] text-[var(--color-ink-muted)]">
+                  To
+                </p>
+                <p className="mt-1 font-display text-5xl text-[var(--color-ink)]">
+                  {recipient}
+                </p>
+              </div>
+              <div className="love-envelope__stamp" aria-hidden>
+                <span>love</span>
+              </div>
+              <div className="love-envelope__seal" aria-hidden />
+            </div>
+          </button>
+
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-2 font-ui text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--color-ink-muted)]">
+            {story.dateLine?.trim() && <span>{story.dateLine}</span>}
+            {sender && <span>From {sender}</span>}
+            {hasSecret && <span>Secret note inside</span>}
+          </div>
+        </section>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#ede4d3] px-4 py-8">
-      <div className="mx-auto max-w-md">
+    <main className="romance-scene min-h-screen px-4 py-8 sm:py-12">
+      <div className="mx-auto max-w-xl animate-letter-reveal">
+       <button
+  type="button"
+  onClick={() => setOpened(false)}
+  className="mb-5 flex items-center gap-2 font-ui text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--color-ink-muted)] underline-offset-4 transition-colors hover:text-[var(--color-ink)] hover:underline"
+>
+  <span aria-hidden="true" className="text-sm">
+    ←
+  </span>
+</button>
 
-        <article
-          className="
-            relative
-            overflow-hidden
-            border
-            border-[#d8ccb5]
-            bg-[#fffdf8]
-            p-8
-            shadow-[0_12px_40px_rgba(0,0,0,0.12)]
-          "
-        >
-          <div
-            className="
-              absolute
-              inset-0
-              opacity-[0.035]
-              pointer-events-none
-            "
-          >
-            <div
-              className="
-                h-full
-                w-full
-                bg-[linear-gradient(to_bottom,transparent_39px,#cfc5b3_40px)]
-                bg-[length:100%_40px]
-              "
+        <LetterPaper story={story} mode="view" />
+
+        {story.secretMessage?.trim() && (
+          <div className="mt-8">
+            <SecretEnvelope
+              message={story.secretMessage}
+              hint={story.envelopeHint}
             />
-          </div>
-
-          <div className="relative z-10">
-
-            {story.title && (
-              <h1
-                className="
-                  text-5xl
-                  text-stone-800
-                  break-words
-                "
-                style={{
-                  fontFamily:
-                    "'Caveat', 'Brush Script MT', cursive",
-                }}
-              >
-                {story.title}
-              </h1>
-            )}
-
-            {story.subtitle && (
-              <p
-                className="
-                  mt-3
-                  text-stone-500
-                  italic
-                "
-              >
-                {story.subtitle}
-              </p>
-            )}
-
-            <div
-              className="
-                mt-10
-                whitespace-pre-wrap
-                break-words
-                text-[18px]
-                leading-10
-                text-stone-700
-              "
-              style={{
-                fontFamily:
-                  "'Georgia', serif",
-              }}
-            >
-              {story.letter}
-            </div>
-
-            {story.quote && (
-              <blockquote
-                className="
-                  mt-10
-                  border-l-2
-                  border-stone-300
-                  pl-4
-                  italic
-                  text-stone-500
-                "
-              >
-                {story.quote}
-              </blockquote>
-            )}
-          </div>
-        </article>
-
-        {story.secretMessage && (
-          <div className="mt-6">
-
-            {!secretOpen ? (
-              <button
-                onClick={() =>
-                  setSecretOpen(true)
-                }
-                className="
-                  relative
-                  block
-                  h-28
-                  w-full
-                  overflow-hidden
-                  border
-                  border-[#d8ccb5]
-                  bg-[#fffdf8]
-                  shadow-[0_8px_30px_rgba(0,0,0,0.08)]
-                "
-              >
-                <div
-                  className="
-                    absolute
-                    left-0
-                    right-0
-                    top-0
-                    h-0
-                    border-l-[200px]
-                    border-r-[200px]
-                    border-t-[70px]
-                    border-l-transparent
-                    border-r-transparent
-                    border-t-[#e8ddca]
-                  "
-                />
-              </button>
-            ) : (
-              <article
-                className="
-                  border
-                  border-[#d8ccb5]
-                  bg-[#fffdf8]
-                  p-8
-                  shadow-[0_12px_40px_rgba(0,0,0,0.12)]
-                "
-              >
-                <div
-                  className="
-                    whitespace-pre-wrap
-                    break-words
-                    text-[18px]
-                    leading-10
-                    text-stone-700
-                  "
-                  style={{
-                    fontFamily:
-                      "'Georgia', serif",
-                  }}
-                >
-                  {story.secretMessage}
-                </div>
-              </article>
-            )}
-
           </div>
         )}
 
+        <footer className="mt-10 text-center">
+          <p className="font-body text-xs tracking-widest text-[var(--color-ink-muted)] uppercase opacity-60">
+            Keep this somewhere soft
+          </p>
+        </footer>
       </div>
     </main>
   );

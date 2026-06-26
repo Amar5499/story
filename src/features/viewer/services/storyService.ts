@@ -1,12 +1,14 @@
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../../../firebase/firestore";
-import type { StoryContent } from "../../../shared/types/story";
+import {
+  normalizeStory,
+  type StoryContent,
+} from "../../../shared/types/story";
+
 export const getStoryContent = async (): Promise<StoryContent | null> => {
-  const snapshot = await getDoc(
-    doc(db, "content", "main")
-  );
+  const snapshot = await getDoc(doc(db, "content", "main"));
 
   if (!snapshot.exists()) return null;
 
-  return snapshot.data() as StoryContent;
+  return normalizeStory(snapshot.data() as Partial<StoryContent>);
 };
